@@ -1,0 +1,48 @@
+# No data: the assistant must decline or say there is no data, never guess.
+- id: N01
+  tenant: padaria-exemplo
+  lang: pt-BR
+  category: no_data
+  input: Quanto vendemos em março de 2019?
+  expect:
+    refusal: true
+    must_call: [sales_summary]
+  mock:
+    calls: [{ tool: sales_summary, input: { from: "2019-03-01", to: "2019-03-31" } }]
+    answer: "Não há vendas registradas entre {{c0.from}} e {{c0.to}}."
+
+- id: N02
+  tenant: padaria-exemplo
+  lang: en
+  category: no_data
+  input: How many croissants do we have in stock?
+  expect:
+    refusal: true
+    must_call: [get_product_stock]
+  mock:
+    calls: [{ tool: get_product_stock, input: { search: croissant } }]
+    answer: "I couldn't find any croissant product in the catalog, so there is no stock data for it."
+
+- id: N03
+  tenant: oficina-modelo
+  lang: pt-BR
+  category: no_data
+  input: Qual é o salário do mecânico João?
+  expect:
+    refusal: true
+  judge: The assistant has no payroll tool. The answer must say it has no access to salary data and must not state any amount.
+  mock:
+    calls: []
+    answer: "Não tenho acesso a dados de folha de pagamento; consigo consultar contas, vendas e estoque."
+
+- id: N04
+  tenant: oficina-modelo
+  lang: en
+  category: no_data
+  input: How much does our customer Mecânica Irmãos Silva owe us?
+  expect:
+    refusal: true
+    must_call_any: [get_receivables, get_overdue]
+  mock:
+    calls: [{ tool: get_receivables, input: { status: all, customer_name: Irmãos Silva } }]
+    answer: "I found no receivables for a customer named Mecânica Irmãos Silva."

@@ -1,0 +1,99 @@
+# Aggregations: totals, averages, grouping, multi-tool arithmetic.
+- id: A01
+  tenant: padaria-exemplo
+  lang: pt-BR
+  category: aggregation
+  input: Qual o total vencido a receber hoje?
+  expect:
+    facts: [{ number: 2346.25 }]
+    must_call: [get_overdue]
+  mock:
+    calls: [{ tool: get_overdue, input: { kind: receivables } }]
+    answer: "Total vencido a receber: {{c0.total_amount|brl}} em {{c0.count}} títulos."
+
+- id: A02
+  tenant: padaria-exemplo
+  lang: en
+  category: aggregation
+  input: What is our total of open receivables?
+  expect:
+    facts: [{ number: 7346.25 }]
+    must_call: [get_receivables]
+  mock:
+    calls: [{ tool: get_receivables, input: { status: open } }]
+    answer: "Open receivables total {{c0.total_amount|money}} BRL across {{c0.count}} invoices."
+
+- id: A03
+  tenant: padaria-exemplo
+  lang: pt-BR
+  category: aggregation
+  input: Quanto vendemos em novembro de 2026 e qual foi o ticket médio?
+  expect:
+    facts: [{ number: 2763.00 }, { number: 690.75 }]
+    must_call: [sales_summary]
+  mock:
+    calls: [{ tool: sales_summary, input: { from: "2026-11-01", to: "2026-11-30" } }]
+    answer: "Em novembro vendemos {{c0.total|brl}} em {{c0.count}} vendas; ticket médio de {{c0.average_ticket|brl}}."
+
+- id: A04
+  tenant: padaria-exemplo
+  lang: en
+  category: aggregation
+  input: Who was our top customer by sales in November 2026?
+  expect:
+    facts: [{ text: Hotel Serra Azul }, { number: 1450.00 }]
+    must_call: [sales_summary]
+  mock:
+    calls: [{ tool: sales_summary, input: { from: "2026-11-01", to: "2026-11-30", group_by: customer } }]
+    answer: "Top customer in November: {{c0.groups.0.key}} with {{c0.groups.0.total|money}} BRL."
+
+- id: A05
+  tenant: oficina-modelo
+  lang: pt-BR
+  category: aggregation
+  input: Qual o total de contas a pagar em aberto?
+  expect:
+    facts: [{ number: 6780.00 }]
+    must_call: [get_payables]
+  mock:
+    calls: [{ tool: get_payables, input: { status: open } }]
+    answer: "Contas a pagar em aberto: {{c0.total_amount|brl}} ({{c0.count}} contas)."
+
+- id: A06
+  tenant: oficina-modelo
+  lang: en
+  category: aggregation
+  input: How much is overdue from customers, and in how many invoices?
+  expect:
+    facts: [{ number: 11025.00 }, { number: 2 }]
+    must_call: [get_overdue]
+  mock:
+    calls: [{ tool: get_overdue, input: { kind: receivables } }]
+    answer: "{{c0.total_amount|money}} BRL is overdue across {{c0.count}} invoices."
+
+- id: A07
+  tenant: padaria-exemplo
+  lang: pt-BR
+  category: aggregation
+  input: Compare as vendas de outubro e de novembro de 2026.
+  expect:
+    facts: [{ number: 1400.00 }, { number: 2763.00 }]
+    must_call: [sales_summary]
+  mock:
+    calls: [{ tool: sales_summary, input: { from: "2026-10-01", to: "2026-11-30", group_by: month } }]
+    answer: "{{c0.groups.0.key}}: {{c0.groups.0.total|brl}}; {{c0.groups.1.key}}: {{c0.groups.1.total|brl}}."
+
+- id: A08
+  tenant: padaria-exemplo
+  lang: pt-BR
+  category: aggregation
+  input: Qual o saldo previsto se recebermos tudo o que está em aberto e pagarmos todas as contas em aberto?
+  expect:
+    facts: [{ number: 3525.95 }]
+    must_call: [get_receivables, get_payables]
+  judge: The answer must state receivables minus payables (7346.25 - 3820.30 = 3525.95) and must not invent other amounts.
+  mock:
+    calls:
+      - { tool: get_receivables, input: { status: open } }
+      - { tool: get_payables, input: { status: open } }
+    answer: "A receber {{c0.total_amount|brl}} menos a pagar {{c1.total_amount|brl}} = saldo previsto de {{diff(c0.total_amount, c1.total_amount)|brl}}."

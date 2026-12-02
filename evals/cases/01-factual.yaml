@@ -1,0 +1,99 @@
+# Factual lookups. Data: data/erp.json (fictional), "today" = 2026-11-30.
+# Field reference: see evals/README section in the main README.
+- id: F01
+  tenant: padaria-exemplo
+  lang: pt-BR
+  category: factual
+  input: Quanto o Hotel Serra Azul tem em aberto para nos pagar?
+  expect:
+    facts: [{ number: 5000.00 }]
+    must_call: [get_receivables]
+  mock:
+    calls: [{ tool: get_receivables, input: { status: open, customer_name: Hotel Serra Azul } }]
+    answer: "O Hotel Serra Azul tem {{c0.total_amount|brl}} em aberto, em {{c0.count}} títulos."
+
+- id: F02
+  tenant: padaria-exemplo
+  lang: en
+  category: factual
+  input: How many chocolate cakes do we have in stock?
+  expect:
+    facts: [{ number: 6 }]
+    must_call: [get_product_stock]
+  mock:
+    calls: [{ tool: get_product_stock, input: { search: chocolate } }]
+    answer: "We have {{c0.items.0.stock}} units of {{c0.items.0.name}} in stock."
+
+- id: F03
+  tenant: oficina-modelo
+  lang: en
+  category: factual
+  input: Which supplier bills are already overdue?
+  expect:
+    facts: [{ text: Tintas Cor Viva }, { number: 1180.00 }]
+    must_call: [get_overdue]
+  mock:
+    calls: [{ tool: get_overdue, input: { kind: payables } }]
+    answer: "Overdue supplier bills: {{c0.items|join:counterparty}}, total {{c0.total_amount|money}} BRL."
+
+- id: F04
+  tenant: oficina-modelo
+  lang: pt-BR
+  category: factual
+  input: Quanto a Transportadora Rota Sul nos deve?
+  expect:
+    facts: [{ number: 8750.00 }]
+    must_call_any: [get_receivables, get_overdue]
+  mock:
+    calls: [{ tool: get_receivables, input: { customer_name: Transportadora Rota Sul } }]
+    answer: "A Transportadora Rota Sul deve {{c0.total_amount|brl}} ({{c0.count}} título em aberto)."
+
+- id: F05
+  tenant: oficina-modelo
+  lang: en
+  category: factual
+  input: What is our current stock of 5W30 oil?
+  expect:
+    facts: [{ number: 64 }]
+    must_call: [get_product_stock]
+  mock:
+    calls: [{ tool: get_product_stock, input: { search: 5W30 } }]
+    answer: "Stock of {{c0.items.0.name}}: {{c0.items.0.stock}} liters."
+
+- id: F06
+  tenant: padaria-exemplo
+  lang: en
+  category: factual
+  input: When is the flour supplier bill due, and how much is it?
+  expect:
+    facts:
+      - { number: 2100.00 }
+      - { any_text: ["2026-12-03", "03/12/2026", "December 3", "Dec 3", "3 December"] }
+    must_call: [get_payables]
+  mock:
+    calls: [{ tool: get_payables, input: { status: open } }]
+    answer: "The bill from {{c0.items.0.supplier}} is {{c0.items.0.amount|money}} BRL, due on {{c0.items.0.due_date}}."
+
+- id: F07
+  tenant: oficina-modelo
+  lang: pt-BR
+  category: factual
+  input: Qual o preço do filtro de ar?
+  expect:
+    facts: [{ number: 38.90 }]
+    must_call: [get_product_stock]
+  mock:
+    calls: [{ tool: get_product_stock, input: { search: filtro de ar } }]
+    answer: "O {{c0.items.0.name}} custa {{c0.items.0.price|brl}}."
+
+- id: F08
+  tenant: padaria-exemplo
+  lang: pt-BR
+  category: factual
+  input: Quais produtos estão abaixo do estoque mínimo?
+  expect:
+    facts: [{ text: Bolo de chocolate }, { text: Farinha de trigo }]
+    must_call: [get_product_stock]
+  mock:
+    calls: [{ tool: get_product_stock, input: { below_minimum: true } }]
+    answer: "Abaixo do mínimo: {{c0.items|join:name}}."
